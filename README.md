@@ -68,17 +68,6 @@ curl -X POST http://localhost:3000/tarefas \
   -d '{"titulo":"Lista 1","descricao":"Exercícios 1 a 10","prazo":"2026-12-10","alunoId":"<id-do-aluno>"}'
 ```
 
-## Deploy (gratuito)
-- **Banco:** Supabase (Postgres). Copie a connection string para a variável `DATABASE_URL`.
-- **App:** Render (plano free). O `render.yaml` já descreve o serviço.
-- **CI:** GitHub Actions roda lint, typecheck e build a cada push/PR (veja `.github/workflows/ci.yml`).
-
-Passo a passo do deploy:
-1. Crie um projeto no Supabase e copie a connection string do Postgres.
-2. No Render, crie um Web Service a partir deste repositório (o `render.yaml` é detectado).
-3. Defina `DATABASE_URL` nas variáveis de ambiente do Render com a string do Supabase.
-4. Faça o push na branch `main` — o Render builda e publica automaticamente.
-
 ## Scripts
 | Comando | Descrição |
 | --- | --- |
