@@ -1,0 +1,33 @@
+import { Router } from "express";
+import { z } from "zod";
+import { prisma } from "../lib/prisma";
+import { isForeignKeyError } from "../lib/errors";
+
+export const tarefasRouter = Router();
+
+const criarTarefaSchema = z.object({
+  titulo: z.string().trim().min(1, "título é obrigatório"),
+  descricao: z.string().trim().min(1).optional(),
+  prazo: z.coerce.date().optional(),
+  alunoId: z.string().uuid("alunoId deve ser um UUID válido"),
+});
+
+// POST /tarefas — cria uma tarefa para um aluno
+tarefasRouter.post("/", async (req, res) => {
+  const parsed = criarTarefaSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ erro: "Dados inválidos", detalhes: parsed.error.flatten().fieldErrors });
+    return;
+  }
+
+  try {
+    const tarefa = await prisma.tarefa.create({ data: parsed.data });
+    res.status(201).json(tarefa);
+  } catch (e) {
+    if (isForeignKeyError(e)) {
+      res.status(404).json({ erro: "Aluno não encontrado" });
+      return;
+    }
+    throw e;
+  }
+});

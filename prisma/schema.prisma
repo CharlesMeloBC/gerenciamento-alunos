@@ -1,0 +1,36 @@
+// Schema do banco. Após alterar, rode: npm run prisma:migrate
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Professor {
+  id         String   @id @default(uuid())
+  nome       String
+  email      String   @unique
+  disciplina String?
+  criadoEm   DateTime @default(now())
+}
+
+model Aluno {
+  id        String   @id @default(uuid())
+  nome      String
+  email     String   @unique
+  matricula String   @unique
+  criadoEm  DateTime @default(now())
+  tarefas   Tarefa[]
+}
+
+model Tarefa {
+  id        String    @id @default(uuid())
+  titulo    String
+  descricao String?
+  prazo     DateTime?
+  alunoId   String
+  aluno     Aluno     @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  criadoEm  DateTime  @default(now())
+}
