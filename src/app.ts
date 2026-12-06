@@ -23,15 +23,11 @@ app.use((_req, res) => {
 });
 
 // Tratador de erros centralizado.
-// Em desenvolvimento, detalha o erro para facilitar o debug.
+// Detalha o erro para facilitar o debug neste projeto de aprendizado.
 app.use(
   (err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     console.error(err);
-    const isDev = process.env.NODE_ENV !== "production";
     const mensagem = err instanceof Error ? err.message : "Erro interno do servidor";
-    res.status(500).json({
-      erro: "Erro interno do servidor",
-      ...(isDev ? { detalhe: mensagem } : {}),
-    });
+    res.status(500).json({ erro: "Erro interno do servidor", detalhe: mensagem });
   },
 );
