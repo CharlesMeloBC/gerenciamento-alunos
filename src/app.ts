@@ -1,3 +1,4 @@
+import path from "path";
 import express from "express";
 import cors from "cors";
 import { authRouter } from "./routes/auth";
@@ -9,6 +10,9 @@ export const app = express();
 
 app.use(cors());
 app.use(express.json());
+
+// Tela de teste que consome a API (arquivos estáticos).
+app.use(express.static(path.join(__dirname, "..", "public")));
 
 // Usado pelo Render e por verificações de saúde.
 app.get("/health", (_req, res) => {

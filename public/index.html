@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gerenciamento de Alunos</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273449;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #f87171;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      padding: 24px 32px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { font-size: 20px; margin: 0; }
+    header .status {
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); }
+    .dot.ok { background: var(--accent-2); }
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .card h2 {
+      font-size: 15px;
+      margin: 0 0 4px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--accent);
+    }
+    .card p.hint { font-size: 12px; color: var(--muted); margin: 0 0 16px; }
+    label { display: block; font-size: 13px; margin: 10px 0 4px; color: var(--muted); }
+    input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 14px;
+    }
+    input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    button {
+      margin-top: 16px;
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #04273a;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.08); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .locked { opacity: .55; }
+    .row { display: flex; gap: 8px; }
+    .row input { flex: 1; }
+    #output {
+      grid-column: 1 / -1;
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 13px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 320px;
+      overflow: auto;
+    }
+    #output .code { font-weight: 700; }
+    .code.s2 { color: var(--accent-2); }
+    .code.s4 { color: var(--danger); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Gerenciamento de Alunos</h1>
+    <div class="status">
+      <span class="dot" id="tokenDot"></span>
+      <span id="tokenStatus">sem token</span>
+      <button style="width:auto;margin:0 0 0 8px;padding:4px 10px;font-size:12px;background:var(--card-2);color:var(--text);" id="logoutBtn">Sair</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. Cadastro de professor -->
+    <section class="card">
+      <h2>1. Cadastrar professor</h2>
+      <p class="hint">POST /professores (signup público)</p>
+      <label>Nome</label>
+      <input id="p_nome" placeholder="Maria Souza" />
+      <label>Email</label>
+      <input id="p_email" type="email" placeholder="maria@escola.com" />
+      <label>Senha</label>
+      <input id="p_senha" type="password" placeholder="mínimo 6 caracteres" />
+      <label>Disciplina (opcional)</label>
+      <input id="p_disciplina" placeholder="Matemática" />
+      <button id="btnProfessor">Cadastrar</button>
+    </section>
+
+    <!-- 2. Login -->
+    <section class="card">
+      <h2>2. Login</h2>
+      <p class="hint">POST /login → guarda o token JWT</p>
+      <label>Email</label>
+      <input id="l_email" type="email" placeholder="maria@escola.com" />
+      <label>Senha</label>
+      <input id="l_senha" type="password" placeholder="sua senha" />
+      <button id="btnLogin">Entrar</button>
+    </section>
+
+    <!-- 3. Cadastro de aluno (protegido) -->
+    <section class="card protected">
+      <h2>3. Cadastrar aluno</h2>
+      <p class="hint">POST /alunos (requer token)</p>
+      <label>Nome</label>
+      <input id="a_nome" placeholder="João Lima" />
+      <label>Email</label>
+      <input id="a_email" type="email" placeholder="joao@escola.com" />
+      <label>Matrícula</label>
+      <input id="a_matricula" placeholder="2026001" />
+      <button class="btn-auth" id="btnAluno">Cadastrar</button>
+    </section>
+
+    <!-- 4. Cadastro de tarefa (protegido) -->
+    <section class="card protected">
+      <h2>4. Criar tarefa</h2>
+      <p class="hint">POST /tarefas (requer token)</p>
+      <label>Título</label>
+      <input id="t_titulo" placeholder="Lista 1" />
+      <label>Descrição (opcional)</label>
+      <input id="t_descricao" placeholder="Exercícios 1 a 10" />
+      <label>Prazo (opcional)</label>
+      <input id="t_prazo" type="date" />
+      <label>ID do aluno</label>
+      <input id="t_alunoId" placeholder="cole o id do aluno criado" />
+      <button class="btn-auth" id="btnTarefa">Criar</button>
+    </section>
+
+    <pre id="output">As respostas da API aparecerão aqui.</pre>
+  </main>
+
+  <script>
+    const out = document.getElementById("output");
+    const tokenDot = document.getElementById("tokenDot");
+    const tokenStatus = document.getElementById("tokenStatus");
+    const TOKEN_KEY = "ga_token";
+
+    function getToken() { return localStorage.getItem(TOKEN_KEY); }
+
+    function setToken(t) {
+      if (t) {
+        localStorage.setItem(TOKEN_KEY, t);
+      } else {
+        localStorage.removeItem(TOKEN_KEY);
+      }
+      atualizarStatusToken();
+    }
+
+    function atualizarStatusToken() {
+      const t = getToken();
+      tokenDot.classList.toggle("ok", !!t);
+      tokenStatus.textContent = t ? "autenticado" : "sem token";
+      document.querySelectorAll(".protected").forEach((el) => el.classList.toggle("locked", !t));
+      document.querySelectorAll(".btn-auth").forEach((b) => (b.disabled = !t));
+    }
+
+    function show(metodo, rota, status, corpo) {
+      const cls = status >= 200 && status < 300 ? "s2" : "s4";
+      const texto = typeof corpo === "string" ? corpo : JSON.stringify(corpo, null, 2);
+      out.innerHTML =
+        '<span class="code ' + cls + '">' + metodo + " " + rota + " → HTTP " + status + "</span>\n\n" +
+        texto.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]));
+    }
+
+    async function api(metodo, rota, body, comToken) {
+      const headers = { "Content-Type": "application/json" };
+      if (comToken && getToken()) headers["Authorization"] = "Bearer " + getToken();
+      try {
+        const resp = await fetch(rota, {
+          method: metodo,
+          headers,
+          body: body ? JSON.stringify(body) : undefined,
+        });
+        const texto = await resp.text();
+        let dados;
+        try { dados = texto ? JSON.parse(texto) : "(vazio)"; } catch { dados = texto; }
+        show(metodo, rota, resp.status, dados);
+        return { status: resp.status, dados };
+      } catch (e) {
+        show(metodo, rota, 0, "Falha de rede: " + e.message);
+        return { status: 0, dados: null };
+      }
+    }
+
+    document.getElementById("btnProfessor").onclick = () =>
+      api("POST", "/professores", {
+        nome: document.getElementById("p_nome").value.trim(),
+        email: document.getElementById("p_email").value.trim(),
+        senha: document.getElementById("p_senha").value,
+        disciplina: document.getElementById("p_disciplina").value.trim() || undefined,
+      });
+
+    document.getElementById("btnLogin").onclick = async () => {
+      const r = await api("POST", "/login", {
+        email: document.getElementById("l_email").value.trim(),
+        senha: document.getElementById("l_senha").value,
+      });
+      if (r.status === 200 && r.dados && r.dados.token) setToken(r.dados.token);
+    };
+
+    document.getElementById("btnAluno").onclick = () =>
+      api("POST", "/alunos", {
+        nome: document.getElementById("a_nome").value.trim(),
+        email: document.getElementById("a_email").value.trim(),
+        matricula: document.getElementById("a_matricula").value.trim(),
+      }, true);
+
+    document.getElementById("btnTarefa").onclick = () =>
+      api("POST", "/tarefas", {
+        titulo: document.getElementById("t_titulo").value.trim(),
+        descricao: document.getElementById("t_descricao").value.trim() || undefined,
+        prazo: document.getElementById("t_prazo").value || undefined,
+        alunoId: document.getElementById("t_alunoId").value.trim(),
+      }, true);
+
+    document.getElementById("logoutBtn").onclick = () => {
+      setToken(null);
+      out.textContent = "Sessão encerrada. Token removido.";
+    };
+
+    atualizarStatusToken();
+  </script>
+</body>
+</html>
