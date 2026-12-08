@@ -25,6 +25,17 @@ tarefasRouter.post(
       return;
     }
 
+    // Só permite criar tarefa para um aluno do próprio professor.
+    const professorId = req.professor!.professorId;
+    const dono = await prisma.aluno.findFirst({
+      where: { id: parsed.data.alunoId, professorId },
+      select: { id: true },
+    });
+    if (!dono) {
+      res.status(404).json({ erro: "Aluno não encontrado" });
+      return;
+    }
+
     try {
       const tarefa = await prisma.tarefa.create({ data: parsed.data });
       res.status(201).json(tarefa);

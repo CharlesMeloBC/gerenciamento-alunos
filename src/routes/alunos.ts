@@ -13,12 +13,14 @@ const criarAlunoSchema = z.object({
   matricula: z.string().trim().min(1, "matrícula é obrigatória"),
 });
 
-// GET /alunos — lista todos os alunos com a contagem de tarefas (requer autenticação)
+// GET /alunos — lista os alunos do professor autenticado (requer autenticação)
 alunosRouter.get(
   "/",
   autenticar,
-  asyncHandler(async (_req, res) => {
+  asyncHandler(async (req, res) => {
+    const professorId = req.professor!.professorId;
     const alunos = await prisma.aluno.findMany({
+      where: { professorId },
       orderBy: { criadoEm: "desc" },
       include: { _count: { select: { tarefas: true } } },
     });
@@ -26,12 +28,15 @@ alunosRouter.get(
   }),
 );
 
-// GET /alunos/:id/tarefas — lista as tarefas de um aluno (requer autenticação)
+// GET /alunos/:id/tarefas — lista as tarefas de um aluno do professor (requer autenticação)
 alunosRouter.get(
   "/:id/tarefas",
   autenticar,
   asyncHandler(async (req, res) => {
-    const aluno = await prisma.aluno.findUnique({ where: { id: req.params.id } });
+    const professorId = req.professor!.professorId;
+    const aluno = await prisma.aluno.findFirst({
+      where: { id: req.params.id, professorId },
+    });
     if (!aluno) {
       res.status(404).json({ erro: "Aluno não encontrado" });
       return;
@@ -49,7 +54,7 @@ alunosRouter.get(
   }),
 );
 
-// POST /alunos — cadastra um aluno (requer autenticação)
+// POST /alunos — cadastra um aluno vinculado ao professor autenticado (requer autenticação)
 alunosRouter.post(
   "/",
   autenticar,
@@ -60,8 +65,11 @@ alunosRouter.post(
       return;
     }
 
+    const professorId = req.professor!.professorId;
     try {
-      const aluno = await prisma.aluno.create({ data: parsed.data });
+      const aluno = await prisma.aluno.create({
+        data: { ...parsed.data, professorId },
+      });
       res.status(201).json(aluno);
     } catch (e) {
       if (isUniqueConstraintError(e)) {
