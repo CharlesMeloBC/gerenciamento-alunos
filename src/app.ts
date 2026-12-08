@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import { authRouter } from "./routes/auth";
 import { professoresRouter } from "./routes/professores";
 import { alunosRouter } from "./routes/alunos";
 import { tarefasRouter } from "./routes/tarefas";
@@ -14,6 +15,7 @@ app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
 
+app.use(authRouter);
 app.use("/professores", professoresRouter);
 app.use("/alunos", alunosRouter);
 app.use("/tarefas", tarefasRouter);

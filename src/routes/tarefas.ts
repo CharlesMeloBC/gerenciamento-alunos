@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { isForeignKeyError } from "../lib/errors";
 import { asyncHandler } from "../lib/asyncHandler";
+import { autenticar } from "../middleware/auth";
 
 export const tarefasRouter = Router();
 
@@ -13,9 +14,10 @@ const criarTarefaSchema = z.object({
   alunoId: z.string().uuid("alunoId deve ser um UUID válido"),
 });
 
-// POST /tarefas — cria uma tarefa para um aluno
+// POST /tarefas — cria uma tarefa para um aluno (requer autenticação)
 tarefasRouter.post(
   "/",
+  autenticar,
   asyncHandler(async (req, res) => {
     const parsed = criarTarefaSchema.safeParse(req.body);
     if (!parsed.success) {

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { isUniqueConstraintError } from "../lib/errors";
 import { asyncHandler } from "../lib/asyncHandler";
+import { autenticar } from "../middleware/auth";
 
 export const alunosRouter = Router();
 
@@ -12,9 +13,10 @@ const criarAlunoSchema = z.object({
   matricula: z.string().trim().min(1, "matrícula é obrigatória"),
 });
 
-// POST /alunos — cadastra um aluno
+// POST /alunos — cadastra um aluno (requer autenticação)
 alunosRouter.post(
   "/",
+  autenticar,
   asyncHandler(async (req, res) => {
     const parsed = criarAlunoSchema.safeParse(req.body);
     if (!parsed.success) {

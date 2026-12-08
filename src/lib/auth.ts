@@ -1,0 +1,30 @@
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+
+// Segredo para assinar os tokens JWT. Em produção, defina JWT_SECRET nas env vars.
+const JWT_SECRET = process.env.JWT_SECRET ?? "segredo-desenvolvimento";
+const JWT_EXPIRES_IN = "7d";
+
+// Hash de senha com bcrypt.
+export async function hashSenha(senha: string): Promise<string> {
+  return bcrypt.hash(senha, 10);
+}
+
+// Compara uma senha em texto puro com o hash armazenado.
+export async function verificarSenha(senha: string, hash: string): Promise<boolean> {
+  return bcrypt.compare(senha, hash);
+}
+
+export interface TokenPayload {
+  professorId: string;
+}
+
+// Assina um token JWT para o professor autenticado.
+export function gerarToken(payload: TokenPayload): string {
+  return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+}
+
+// Verifica e decodifica um token JWT. Lança erro se for inválido/expirado.
+export function verificarToken(token: string): TokenPayload {
+  return jwt.verify(token, JWT_SECRET) as TokenPayload;
+}
