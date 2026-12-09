@@ -20,13 +20,18 @@ Persistência via **Prisma + PostgreSQL**. Autenticação via **JWT**.
 ## Autenticação
 - `POST /professores` — signup público (recebe `senha`, armazena o hash).
 - `POST /login` — retorna `{ token, professor }`. Envie em `Authorization: Bearer <token>`.
-- Rotas protegidas: `GET /alunos`, `GET /alunos/:id/tarefas`, `POST /alunos`, `POST /tarefas`.
+- Rotas protegidas: `GET /alunos`, `GET /alunos/:id/tarefas`, `POST /alunos`, `POST /tarefas`, `PATCH /tarefas/:id`.
 - Segredo JWT em `JWT_SECRET` (env var). Tokens expiram em 7 dias.
+
+## Status da tarefa
+- Enum `StatusTarefa` com valores `EM_PROGRESSO` (padrão) e `COMPLETA`.
+- `POST /tarefas` aceita `status` opcional (padrão `EM_PROGRESSO`).
+- `PATCH /tarefas/:id` com `{ "status": "EM_PROGRESSO" | "COMPLETA" }` altera o status.
 
 ## Isolamento por professor
 - Cada `Aluno` pertence a um `Professor` (campo `professorId`, obrigatório).
 - `GET /alunos` retorna apenas os alunos do professor do token.
-- `GET /alunos/:id/tarefas` e `POST /tarefas` validam que o aluno é do professor logado (senão `404`).
+- `GET /alunos/:id/tarefas`, `POST /tarefas` e `PATCH /tarefas/:id` validam que o aluno/tarefa é do professor logado (senão `404`).
 
 ## Comandos
 | Comando | Descrição |

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { StatusTarefa } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { isForeignKeyError } from "../lib/errors";
 import { asyncHandler } from "../lib/asyncHandler";
@@ -11,7 +12,12 @@ const criarTarefaSchema = z.object({
   titulo: z.string().trim().min(1, "título é obrigatório"),
   descricao: z.string().trim().min(1).optional(),
   prazo: z.coerce.date().optional(),
+  status: z.nativeEnum(StatusTarefa).optional(),
   alunoId: z.string().uuid("alunoId deve ser um UUID válido"),
+});
+
+const atualizarTarefaSchema = z.object({
+  status: z.nativeEnum(StatusTarefa),
 });
 
 // POST /tarefas — cria uma tarefa para um aluno (requer autenticação)
@@ -46,5 +52,35 @@ tarefasRouter.post(
       }
       throw e;
     }
+  }),
+);
+
+// PATCH /tarefas/:id — altera o status de uma tarefa do professor (requer autenticação)
+tarefasRouter.patch(
+  "/:id",
+  autenticar,
+  asyncHandler(async (req, res) => {
+    const parsed = atualizarTarefaSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ erro: "Dados inválidos", detalhes: parsed.error.flatten().fieldErrors });
+      return;
+    }
+
+    // Só permite alterar tarefa de um aluno do próprio professor.
+    const professorId = req.professor!.professorId;
+    const tarefa = await prisma.tarefa.findFirst({
+      where: { id: req.params.id, aluno: { professorId } },
+      select: { id: true },
+    });
+    if (!tarefa) {
+      res.status(404).json({ erro: "Tarefa não encontrada" });
+      return;
+    }
+
+    const atualizada = await prisma.tarefa.update({
+      where: { id: tarefa.id },
+      data: { status: parsed.data.status },
+    });
+    res.json(atualizada);
   }),
 );

@@ -30,11 +30,17 @@ model Aluno {
 }
 
 model Tarefa {
-  id        String    @id @default(uuid())
+  id        String       @id @default(uuid())
   titulo    String
   descricao String?
   prazo     DateTime?
+  status    StatusTarefa @default(EM_PROGRESSO)
   alunoId   String
-  aluno     Aluno     @relation(fields: [alunoId], references: [id], onDelete: Cascade)
-  criadoEm  DateTime  @default(now())
+  aluno     Aluno        @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  criadoEm  DateTime     @default(now())
+}
+
+enum StatusTarefa {
+  EM_PROGRESSO
+  COMPLETA
 }
