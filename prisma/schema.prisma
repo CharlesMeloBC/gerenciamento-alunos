@@ -22,6 +22,7 @@ model Aluno {
   id          String    @id @default(uuid())
   nome        String
   email       String    @unique
+  senha       String
   matricula   String    @unique
   criadoEm    DateTime  @default(now())
   professorId String
@@ -30,17 +31,27 @@ model Aluno {
 }
 
 model Tarefa {
-  id        String       @id @default(uuid())
-  titulo    String
-  descricao String?
-  prazo     DateTime?
-  status    StatusTarefa @default(EM_PROGRESSO)
-  alunoId   String
-  aluno     Aluno        @relation(fields: [alunoId], references: [id], onDelete: Cascade)
-  criadoEm  DateTime     @default(now())
+  id          String       @id @default(uuid())
+  titulo      String
+  descricao   String?
+  prazo       DateTime?
+  status      StatusTarefa @default(DEFINIDA)
+  progresso   Int          @default(0)
+  dificuldade Dificuldade?
+  duvida      String?
+  alunoId     String
+  aluno       Aluno        @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  criadoEm    DateTime     @default(now())
 }
 
 enum StatusTarefa {
+  DEFINIDA
   EM_PROGRESSO
   COMPLETA
+}
+
+enum Dificuldade {
+  FACIL
+  MEDIA
+  DIFICIL
 }

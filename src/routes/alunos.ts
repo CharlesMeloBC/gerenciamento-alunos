@@ -4,14 +4,26 @@ import { prisma } from "../lib/prisma";
 import { isUniqueConstraintError } from "../lib/errors";
 import { asyncHandler } from "../lib/asyncHandler";
 import { autenticar } from "../middleware/auth";
+import { hashSenha } from "../lib/auth";
 
 export const alunosRouter = Router();
 
 const criarAlunoSchema = z.object({
   nome: z.string().trim().min(1, "nome é obrigatório"),
   email: z.string().trim().email("email inválido"),
+  senha: z.string().min(6, "senha deve ter no mínimo 6 caracteres"),
   matricula: z.string().trim().min(1, "matrícula é obrigatória"),
 });
+
+// Campos públicos do aluno (nunca expõe a senha).
+const alunoSelect = {
+  id: true,
+  nome: true,
+  email: true,
+  matricula: true,
+  criadoEm: true,
+  professorId: true,
+} as const;
 
 // GET /alunos — lista os alunos do professor autenticado (requer autenticação)
 alunosRouter.get(
@@ -22,7 +34,7 @@ alunosRouter.get(
     const alunos = await prisma.aluno.findMany({
       where: { professorId },
       orderBy: { criadoEm: "desc" },
-      include: { _count: { select: { tarefas: true } } },
+      select: { ...alunoSelect, _count: { select: { tarefas: true } } },
     });
     res.json(alunos);
   }),
@@ -67,8 +79,10 @@ alunosRouter.post(
 
     const professorId = req.professor!.professorId;
     try {
+      const senhaHash = await hashSenha(parsed.data.senha);
       const aluno = await prisma.aluno.create({
-        data: { ...parsed.data, professorId },
+        data: { ...parsed.data, senha: senhaHash, professorId },
+        select: { ...alunoSelect, _count: { select: { tarefas: true } } },
       });
       res.status(201).json(aluno);
     } catch (e) {

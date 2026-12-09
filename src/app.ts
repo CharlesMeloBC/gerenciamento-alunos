@@ -5,6 +5,7 @@ import { authRouter } from "./routes/auth";
 import { professoresRouter } from "./routes/professores";
 import { alunosRouter } from "./routes/alunos";
 import { tarefasRouter } from "./routes/tarefas";
+import { portalRouter } from "./routes/portal";
 
 export const app = express();
 
@@ -23,6 +24,7 @@ app.use(authRouter);
 app.use("/professores", professoresRouter);
 app.use("/alunos", alunosRouter);
 app.use("/tarefas", tarefasRouter);
+app.use("/portal", portalRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ erro: "Rota não encontrada" });

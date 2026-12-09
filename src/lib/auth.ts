@@ -15,11 +15,11 @@ export async function verificarSenha(senha: string, hash: string): Promise<boole
   return bcrypt.compare(senha, hash);
 }
 
-export interface TokenPayload {
-  professorId: string;
-}
+export type TokenPayload =
+  | { role: "PROFESSOR"; professorId: string }
+  | { role: "ALUNO"; alunoId: string };
 
-// Assina um token JWT para o professor autenticado.
+// Assina um token JWT para o usuário autenticado (professor ou aluno).
 export function gerarToken(payload: TokenPayload): string {
   return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
 }
