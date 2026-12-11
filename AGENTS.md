@@ -22,7 +22,7 @@ Persistência via **Prisma + PostgreSQL**. Autenticação via **JWT**.
 - `POST /login` — login do professor; retorna `{ token, professor }`.
 - `POST /login/aluno` — login do aluno; retorna `{ token, aluno }`.
 - O token JWT carrega `role` (`PROFESSOR` | `ALUNO`) e o id correspondente.
-- Rotas de professor: `GET /alunos`, `GET /alunos/:id/tarefas`, `POST /alunos`, `POST /tarefas`, `PATCH /tarefas/:id`.
+- Rotas de professor: `GET /alunos`, `GET /alunos/:id/tarefas`, `POST /alunos`, `POST /tarefas`, `PATCH /tarefas/:id`, `DELETE /tarefas/:id`.
 - Rotas de aluno: `GET /portal/perfil`, `GET /portal/tarefas`, `PATCH /portal/tarefas/:id`.
 - Token de aluno em rota de professor (e vice-versa) responde `403`.
 - Segredo JWT em `JWT_SECRET` (env var). Tokens expiram em 7 dias.
@@ -31,13 +31,13 @@ Persistência via **Prisma + PostgreSQL**. Autenticação via **JWT**.
 - Enum `StatusTarefa`: `DEFINIDA` (padrão), `EM_PROGRESSO`, `COMPLETA`.
 - Enum `Dificuldade`: `FACIL`, `MEDIA`, `DIFICIL` (opcional, informado pelo aluno).
 - `Tarefa.progresso` (0–100, padrão `0`) e `Tarefa.duvida` (texto opcional) são preenchidos pelo aluno.
-- O professor pode alterar o status via `PATCH /tarefas/:id`.
+- O professor pode editar (título, descrição, prazo), alterar o status e excluir tarefas via `PATCH`/`DELETE /tarefas/:id`.
 - O aluno altera status, progresso, dificuldade e dúvida via `PATCH /portal/tarefas/:id`.
 
 ## Isolamento por professor
 - Cada `Aluno` pertence a um `Professor` (campo `professorId`, obrigatório) e tem `senha` própria.
 - `GET /alunos` retorna apenas os alunos do professor do token.
-- `GET /alunos/:id/tarefas`, `POST /tarefas` e `PATCH /tarefas/:id` validam que o aluno/tarefa é do professor logado (senão `404`).
+- `GET /alunos/:id/tarefas`, `POST /tarefas`, `PATCH /tarefas/:id` e `DELETE /tarefas/:id` validam que o aluno/tarefa é do professor logado (senão `404`).
 - `GET /portal/tarefas` e `PATCH /portal/tarefas/:id` só operam sobre tarefas do próprio aluno logado.
 
 ## Comandos
