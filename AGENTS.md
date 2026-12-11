@@ -13,19 +13,27 @@ Persistência via **Prisma + PostgreSQL**. Autenticação via **JWT**.
 - `src/middleware/auth.ts` — middlewares `autenticar` (professor) e `autenticarAluno` (aluno)
 - `src/lib/prisma.ts` — cliente Prisma (instância única)
 - `src/lib/errors.ts` — helpers para erros do Prisma
-- `src/lib/auth.ts` — hash de senha (bcrypt) e geração/verificação de JWT
+- `src/lib/auth.ts` — hash de senha (bcrypt), geração de senha temporária e JWT
+- `src/lib/email.ts` — envio de e-mail transacional (Resend)
 - `src/lib/asyncHandler.ts` — encaminha rejeições de Promise ao middleware de erro
 - `prisma/schema.prisma` — modelos do banco
 
 ## Autenticação (dois perfis)
 - `POST /professores` — signup público de professor (recebe `senha`, armazena o hash).
 - `POST /login` — login do professor; retorna `{ token, professor }`.
-- `POST /login/aluno` — login do aluno; retorna `{ token, aluno }`.
+- `POST /login/aluno` — login do aluno; retorna `{ token, aluno }` (com `deveTrocarSenha`).
 - O token JWT carrega `role` (`PROFESSOR` | `ALUNO`) e o id correspondente.
 - Rotas de professor: `GET /alunos`, `GET /alunos/:id/tarefas`, `POST /alunos`, `POST /tarefas`, `PATCH /tarefas/:id`, `DELETE /tarefas/:id`.
-- Rotas de aluno: `GET /portal/perfil`, `GET /portal/tarefas`, `PATCH /portal/tarefas/:id`.
+- Rotas de aluno: `GET /portal/perfil`, `GET /portal/tarefas`, `PATCH /portal/tarefas/:id`, `PATCH /portal/senha`.
 - Token de aluno em rota de professor (e vice-versa) responde `403`.
 - Segredo JWT em `JWT_SECRET` (env var). Tokens expiram em 7 dias.
+
+## Senha do aluno e e-mail
+- `POST /alunos` **não** recebe `senha`: a API gera uma senha temporária de 6 dígitos, grava o hash (bcrypt) e envia a senha para o e-mail do aluno via Resend.
+- `Aluno.deveTrocarSenha` (padrão `true`) marca a troca obrigatória no primeiro acesso.
+- `POST /login/aluno` e `GET /portal/perfil` retornam `deveTrocarSenha`.
+- `PATCH /portal/senha` recebe `{ senhaAtual, novaSenha }`, valida a senha atual e define a nova (zerando `deveTrocarSenha`).
+- Envio em `src/lib/email.ts`; variáveis `RESEND_API_KEY`, `EMAIL_REMETENTE`, `EMAIL_REMETENTE_NOME`. Falha de envio não impede a criação do aluno (apenas loga o erro).
 
 ## Status, progresso, dificuldade e dúvida
 - Enum `StatusTarefa`: `DEFINIDA` (padrão), `EM_PROGRESSO`, `COMPLETA`.
@@ -35,7 +43,7 @@ Persistência via **Prisma + PostgreSQL**. Autenticação via **JWT**.
 - O aluno altera status, progresso, dificuldade e dúvida via `PATCH /portal/tarefas/:id`.
 
 ## Isolamento por professor
-- Cada `Aluno` pertence a um `Professor` (campo `professorId`, obrigatório) e tem `senha` própria.
+- Cada `Aluno` pertence a um `Professor` (campo `professorId`, obrigatório) e tem `senha` própria (gerada no cadastro).
 - `GET /alunos` retorna apenas os alunos do professor do token.
 - `GET /alunos/:id/tarefas`, `POST /tarefas`, `PATCH /tarefas/:id` e `DELETE /tarefas/:id` validam que o aluno/tarefa é do professor logado (senão `404`).
 - `GET /portal/tarefas` e `PATCH /portal/tarefas/:id` só operam sobre tarefas do próprio aluno logado.

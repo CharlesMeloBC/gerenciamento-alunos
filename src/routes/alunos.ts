@@ -4,14 +4,14 @@ import { prisma } from "../lib/prisma";
 import { isUniqueConstraintError } from "../lib/errors";
 import { asyncHandler } from "../lib/asyncHandler";
 import { autenticar } from "../middleware/auth";
-import { hashSenha } from "../lib/auth";
+import { hashSenha, gerarSenhaTemporaria } from "../lib/auth";
+import { enviarEmail } from "../lib/email";
 
 export const alunosRouter = Router();
 
 const criarAlunoSchema = z.object({
   nome: z.string().trim().min(1, "nome é obrigatório"),
   email: z.string().trim().email("email inválido"),
-  senha: z.string().min(6, "senha deve ter no mínimo 6 caracteres"),
   matricula: z.string().trim().min(1, "matrícula é obrigatória"),
 });
 
@@ -78,12 +78,25 @@ alunosRouter.post(
     }
 
     const professorId = req.professor!.professorId;
+    const { nome, email, matricula } = parsed.data;
     try {
-      const senhaHash = await hashSenha(parsed.data.senha);
+      // O professor não define a senha: geramos uma temporária de 6 dígitos
+      // e enviamos por e-mail. O aluno deve trocá-la no primeiro acesso.
+      const senhaTemporaria = gerarSenhaTemporaria();
+      const senhaHash = await hashSenha(senhaTemporaria);
+
       const aluno = await prisma.aluno.create({
-        data: { ...parsed.data, senha: senhaHash, professorId },
+        data: { nome, email, matricula, senha: senhaHash, professorId },
         select: { ...alunoSelect, _count: { select: { tarefas: true } } },
       });
+
+      // Envia a senha sem bloquear a resposta (falhas apenas são registradas).
+      enviarEmail({
+        para: email,
+        assunto: "Sua senha de acesso — Conservatório de Música",
+        html: corpoEmailSenha(nome, email, senhaTemporaria),
+      }).catch((erro) => console.error("Falha ao enviar e-mail de senha:", erro));
+
       res.status(201).json(aluno);
     } catch (e) {
       if (isUniqueConstraintError(e)) {
@@ -94,3 +107,20 @@ alunosRouter.post(
     }
   }),
 );
+
+// Corpo HTML do e-mail enviado ao aluno com a senha temporária.
+function corpoEmailSenha(nome: string, email: string, senha: string): string {
+  return `
+    <div style="font-family: Arial, Helvetica, sans-serif; color: #3b2417; line-height: 1.5;">
+      <h2 style="margin: 0 0 12px;">Bem-vindo(a), ${nome}!</h2>
+      <p>Seu professor criou uma conta para você no Conservatório de Música.</p>
+      <p>Use os dados abaixo para entrar no portal do aluno:</p>
+      <p style="margin: 12px 0;">
+        <strong>Email:</strong> ${email}<br />
+        <strong>Senha temporária:</strong>
+        <span style="font-size: 20px; letter-spacing: 4px;">${senha}</span>
+      </p>
+      <p>No primeiro acesso você será solicitado a definir uma nova senha.</p>
+    </div>
+  `;
+}

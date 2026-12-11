@@ -19,15 +19,16 @@ model Professor {
 }
 
 model Aluno {
-  id          String    @id @default(uuid())
-  nome        String
-  email       String    @unique
-  senha       String
-  matricula   String    @unique
-  criadoEm    DateTime  @default(now())
-  professorId String
-  professor   Professor @relation(fields: [professorId], references: [id], onDelete: Cascade)
-  tarefas     Tarefa[]
+  id              String    @id @default(uuid())
+  nome            String
+  email           String    @unique
+  senha           String
+  deveTrocarSenha Boolean   @default(true)
+  matricula       String    @unique
+  criadoEm        DateTime  @default(now())
+  professorId     String
+  professor       Professor @relation(fields: [professorId], references: [id], onDelete: Cascade)
+  tarefas         Tarefa[]
 }
 
 model Tarefa {

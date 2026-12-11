@@ -25,6 +25,10 @@ API REST para gerenciar professores, alunos e tarefas.
    cp .env.example .env
    ```
 
+   Preencha `DATABASE_URL` e `JWT_SECRET`. As variáveis de e-mail (`RESEND_API_KEY`,
+   `EMAIL_REMETENTE`, `EMAIL_REMETENTE_NOME`) são opcionais: sem elas a API cria o
+   aluno normalmente, apenas não envia o e-mail.
+
 4. Aplique as migrações:
    ```bash
    npm run prisma:migrate
@@ -37,13 +41,33 @@ API REST para gerenciar professores, alunos e tarefas.
 
 Servidor em `http://localhost:3000`.
 
+## Envio de e-mail (Resend)
+
+Ao cadastrar um aluno (`POST /alunos`), o professor **não define** a senha: a API gera
+uma senha temporária de 6 dígitos, envia ao e-mail do aluno via
+[Resend](https://resend.com) e marca a conta para troca obrigatória de senha no
+primeiro acesso.
+
+| Variável | Descrição |
+| --- | --- |
+| `RESEND_API_KEY` | Chave de API da Resend (`re_...`) |
+| `EMAIL_REMETENTE` | Remetente verificado. Sem domínio, use `onboarding@resend.dev` |
+| `EMAIL_REMETENTE_NOME` | Nome exibido do remetente (opcional) |
+
+> Sem domínio verificado, o remetente `onboarding@resend.dev` só entrega para o
+> e-mail dono da conta. Se o e-mail não estiver configurado, o aluno é criado
+> normalmente (a falha de envio apenas é registrada no log).
+
 ## Endpoints
 | Método | Rota | Descrição |
 | --- | --- | --- |
 | GET | `/health` | Verificação de saúde |
 | POST | `/professores` | Cadastra um professor |
-| POST | `/alunos` | Cadastra um aluno |
+| POST | `/login` | Login do professor |
+| POST | `/login/aluno` | Login do aluno |
+| POST | `/alunos` | Cadastra um aluno (gera a senha e envia por e-mail) |
 | POST | `/tarefas` | Cria uma tarefa para um aluno |
+| PATCH | `/portal/senha` | Aluno redefine a própria senha |
 
 ### Exemplos
 
@@ -54,7 +78,7 @@ curl -X POST http://localhost:3000/professores \
   -d '{"nome":"Maria Souza","email":"maria@escola.com","disciplina":"Matemática"}'
 ```
 
-Cadastrar aluno:
+Cadastrar aluno (a API gera a senha e a envia ao e-mail do aluno):
 ```bash
 curl -X POST http://localhost:3000/alunos \
   -H "Content-Type: application/json" \

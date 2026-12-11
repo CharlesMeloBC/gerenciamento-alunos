@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
@@ -8,6 +9,11 @@ const JWT_EXPIRES_IN = "7d";
 // Hash de senha com bcrypt.
 export async function hashSenha(senha: string): Promise<string> {
   return bcrypt.hash(senha, 10);
+}
+
+// Gera uma senha temporária numérica de 6 dígitos (usada no cadastro do aluno).
+export function gerarSenhaTemporaria(): string {
+  return crypto.randomInt(0, 1_000_000).toString().padStart(6, "0");
 }
 
 // Compara uma senha em texto puro com o hash armazenado.

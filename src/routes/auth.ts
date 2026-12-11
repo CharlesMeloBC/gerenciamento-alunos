@@ -82,6 +82,7 @@ authRouter.post(
         nome: aluno.nome,
         email: aluno.email,
         matricula: aluno.matricula,
+        deveTrocarSenha: aluno.deveTrocarSenha,
       },
     });
   }),

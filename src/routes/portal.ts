@@ -4,6 +4,7 @@ import { StatusTarefa, Dificuldade } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { asyncHandler } from "../lib/asyncHandler";
 import { autenticarAluno } from "../middleware/auth";
+import { hashSenha, verificarSenha } from "../lib/auth";
 
 export const portalRouter = Router();
 
@@ -15,7 +16,7 @@ portalRouter.get(
     const alunoId = req.aluno!.alunoId;
     const aluno = await prisma.aluno.findUnique({
       where: { id: alunoId },
-      select: { id: true, nome: true, email: true, matricula: true, criadoEm: true },
+      select: { id: true, nome: true, email: true, matricula: true, criadoEm: true, deveTrocarSenha: true },
     });
     if (!aluno) {
       res.status(404).json({ erro: "Aluno não encontrado" });
@@ -72,5 +73,44 @@ portalRouter.patch(
       data: parsed.data,
     });
     res.json(atualizada);
+  }),
+);
+
+const redefinirSenhaSchema = z.object({
+  senhaAtual: z.string().min(1, "senha atual é obrigatória"),
+  novaSenha: z.string().min(6, "nova senha deve ter no mínimo 6 caracteres"),
+});
+
+// PATCH /portal/senha — o aluno redefine a própria senha (usado no primeiro acesso).
+portalRouter.patch(
+  "/senha",
+  autenticarAluno,
+  asyncHandler(async (req, res) => {
+    const parsed = redefinirSenhaSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ erro: "Dados inválidos", detalhes: parsed.error.flatten().fieldErrors });
+      return;
+    }
+
+    const alunoId = req.aluno!.alunoId;
+    const aluno = await prisma.aluno.findUnique({ where: { id: alunoId } });
+    if (!aluno) {
+      res.status(404).json({ erro: "Aluno não encontrado" });
+      return;
+    }
+
+    const senhaValida = await verificarSenha(parsed.data.senhaAtual, aluno.senha);
+    if (!senhaValida) {
+      res.status(401).json({ erro: "Senha atual incorreta" });
+      return;
+    }
+
+    const senhaHash = await hashSenha(parsed.data.novaSenha);
+    await prisma.aluno.update({
+      where: { id: alunoId },
+      data: { senha: senhaHash, deveTrocarSenha: false },
+    });
+
+    res.json({ ok: true });
   }),
 );
