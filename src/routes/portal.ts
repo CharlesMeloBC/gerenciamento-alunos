@@ -77,11 +77,13 @@ portalRouter.patch(
 );
 
 const redefinirSenhaSchema = z.object({
-  senhaAtual: z.string().min(1, "senha atual é obrigatória"),
+  senhaAtual: z.string().min(1, "senha atual é obrigatória").optional(),
   novaSenha: z.string().min(6, "nova senha deve ter no mínimo 6 caracteres"),
 });
 
-// PATCH /portal/senha — o aluno redefine a própria senha (usado no primeiro acesso).
+// PATCH /portal/senha — o aluno redefine a própria senha.
+// No primeiro acesso (senha temporária) a senha atual não é exigida — ela acabou de
+// ser usada no login. Nas trocas seguintes, ela é obrigatória.
 portalRouter.patch(
   "/senha",
   autenticarAluno,
@@ -99,10 +101,16 @@ portalRouter.patch(
       return;
     }
 
-    const senhaValida = await verificarSenha(parsed.data.senhaAtual, aluno.senha);
-    if (!senhaValida) {
-      res.status(401).json({ erro: "Senha atual incorreta" });
-      return;
+    if (!aluno.deveTrocarSenha) {
+      if (!parsed.data.senhaAtual) {
+        res.status(400).json({ erro: "senha atual é obrigatória" });
+        return;
+      }
+      const senhaValida = await verificarSenha(parsed.data.senhaAtual, aluno.senha);
+      if (!senhaValida) {
+        res.status(401).json({ erro: "Senha atual incorreta" });
+        return;
+      }
     }
 
     const senhaHash = await hashSenha(parsed.data.novaSenha);
