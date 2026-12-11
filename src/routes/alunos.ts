@@ -110,16 +110,18 @@ alunosRouter.post(
 
 // Corpo HTML do e-mail enviado ao aluno com a senha temporária.
 function corpoEmailSenha(nome: string, email: string, senha: string): string {
+  // O código fica sozinho dentro do próprio bloco (sem espaços/quebras de linha em
+  // volta) para que, ao copiar, venham apenas os dígitos — sem espaço na frente.
+  const codigo = `<span style="display: inline-block; padding: 10px 18px; background: #f5ede1; border: 1px solid #d9c3a3; border-radius: 8px; font-family: 'Courier New', Courier, monospace; font-size: 22px; letter-spacing: 6px; color: #3b2417;">${senha}</span>`;
+
   return `
     <div style="font-family: Arial, Helvetica, sans-serif; color: #3b2417; line-height: 1.5;">
       <h2 style="margin: 0 0 12px;">Bem-vindo(a), ${nome}!</h2>
       <p>Seu professor criou uma conta para você no Conservatório de Música.</p>
       <p>Use os dados abaixo para entrar no portal do aluno:</p>
-      <p style="margin: 12px 0;">
-        <strong>Email:</strong> ${email}<br />
-        <strong>Senha temporária:</strong>
-        <span style="font-size: 20px; letter-spacing: 4px;">${senha}</span>
-      </p>
+      <p style="margin: 12px 0;"><strong>Email:</strong> ${email}</p>
+      <p style="margin: 12px 0 6px;"><strong>Senha temporária:</strong> (são apenas os ${senha.length} números abaixo)</p>
+      <p style="margin: 0 0 12px;">${codigo}</p>
       <p>No primeiro acesso você será solicitado a definir uma nova senha.</p>
     </div>
   `;
